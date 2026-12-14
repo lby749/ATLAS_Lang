@@ -1,0 +1,71 @@
+// Example 1: Mainstream LLM Controls (Decoding + Grammar + Logit Bias + KV Pin + Tool Guard + Best-of-N)
+program StandardStructuredAgent {
+    target "generic-llm" arch="transformer-dense";
+
+    decode {
+        max_tokens = 2048;
+        temperature = 0.2;
+        top_p = 0.92;
+        top_k = 40;
+        min_p = 0.05;
+        repetition_penalty = 1.08;
+        frequency_penalty = 0.1;
+        seed = 42;
+        stop_tokens = ["</final>"];
+    }
+
+    logit.grammar {
+        format = "json_schema";
+        name = "StructuredVerdict";
+        schema_ref = "schemas/verdict.json";
+    }
+
+    logit.logit_bias {
+        bias_map = {198: -0.3};
+    }
+
+    context.system_guard {
+        boundary = "strict_xml";
+        immutable_system = true;
+    }
+
+    context.kv_pin {
+        sink_tokens = 4;
+        system_pin = true;
+    }
+
+    context.kv_evict {
+        policy = "h2o_heavy_hitter";
+        window_tokens = 8192;
+    }
+
+    context.tool_policy {
+        allow = ["read_file", "search_code"];
+        deny = ["shell_exec"];
+        max_dup = 0;
+        error_retry_budget = 2;
+    }
+
+    steer.caa_add {
+        layers = [18..21];
+        dir = "std.atlas/concise_direct";
+        gain = 0.04;
+        norm_preserving = true;
+    }
+
+    steer.ablate_dir {
+        layers = [16..20];
+        dir = "std.atlas/sycophancy";
+    }
+
+    weight.lora_mount {
+        path = "adapters/code_review_lora.safetensors";
+        scale = 0.75;
+        layers = [6..26];
+    }
+
+    runtime.best_of_n {
+        n = 4;
+        verifier = "json_schema_plus_unit_test";
+    }
+}

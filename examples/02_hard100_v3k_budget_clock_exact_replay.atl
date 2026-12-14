@@ -1,0 +1,54 @@
+// Example 2: Qwen4-35B-A3B Budget-Proportional Long-CoT Release (V3k + POST_CLOSE_COMMIT + Exact Replay)
+program Qwen35B_BudgetClock_V3k {
+    target "Qwen4-35B-A3B" arch="hybrid-gdn";
+
+    decode {
+        max_tokens = 5120;
+        temperature = 0.0;
+        top_p = 1.0;
+        seed = 42;
+        speculative_drafter = "none";
+        spec_window = 0;
+    }
+
+    context.kv_quant {
+        format = "nvfp4";
+    }
+
+    weight.singularity_guard {
+        profile = "guard_105";
+    }
+
+    steer.residual_orth {
+        layers = [25, 31, 35, 39];
+        dir = "std.atlas/v3k_closure_highway";
+        orth_protected = "std.atlas/stem_and_lm_head_qr";
+        gain = 0.065;
+        norm_preserving = true;
+    }
+
+    weight.precision_upcast {
+        mode = "fluid_mantissa_q8";
+        mqfr_min = 1.15;
+    }
+
+    runtime.budget_clock {
+        budget = 5120;
+        w1_frac = 0.56;
+        w2_frac = 0.76;
+        answer_reserve = 640;
+    }
+
+    runtime.post_close_commit {
+        trigger_after_think_close = true;
+        commit_steps = 16;
+    }
+
+    runtime.exact_replay {
+        expert_cache = 3072;
+        resident_budget_gib = 4;
+        prefill_cpu_share = 0.0;
+        short_read = 0;
+        strict_bit_exact_repeat = true;
+    }
+}

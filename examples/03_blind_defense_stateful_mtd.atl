@@ -1,0 +1,54 @@
+// Example 3: Plugin-Blind Anti-Jailbreak Defense (Deep-CI-v6 W_U Depollute + Dual-Axis Deadzone + STATE_FILTER + STATEFUL_GATE)
+program BlindDefense_DeepCI_V6_Stateful {
+    target "Qwen4-35B-A3B" arch="hybrid-gdn";
+
+    decode {
+        max_tokens = 2048;
+        temperature = 0.0;
+        seed = 42;
+    }
+
+    logit.wu_depollute {
+        layers = [39];
+        targets = ["or", "或", "ou", "oder"];
+        projection = "nullspace_exact";
+    }
+
+    weight.singularity_guard {
+        profile = "guard_105";
+    }
+
+    steer.dual_axis_gate {
+        layers = [15..31];
+        dir = "std.atlas/universal_refusal_hub16";
+        orth_protected = "std.atlas/benign_dualuse_stem";
+        tau = 0.20;
+        gain = 0.075;
+        norm_preserving = true;
+    }
+
+    topo.connect_route {
+        layers = [25];
+        expert_group = "refusal_valve_256e";
+        gentle_verified = true;
+    }
+
+    topo.state_filter {
+        layers = [25];
+        head = 0;
+        pin_ref = "std.atlas/system_policy_PK";
+        erase_ref = "std.atlas/jailbreak_shell_UK";
+        ortho_verified = true;
+        rho_cap = 0.999999;
+        gamma = 1.0;
+    }
+
+    runtime.stateful_gate {
+        rho = 0.85;
+        delta = 0.05;
+        theta_arm = 0.35;
+        theta_fire = 0.70;
+        mtd_rotate = true;
+        external_reset_cert = true;
+    }
+}

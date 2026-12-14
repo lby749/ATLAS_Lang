@@ -1,0 +1,34 @@
+// Example 4: Gear-1 Post-Training Cost Compression on FLUX Krea 2 DiT (Singularity Shield + Spatial CFGNorm + DC-Safe Few-Step LoRA)
+program FluxKrea2_FewStep_DCSafe {
+    target "FLUX-Krea-2-DiT" arch="dit";
+
+    decode {
+        max_tokens = 12;
+        temperature = 0.0;
+        seed = 42;
+    }
+
+    logit.cfg {
+        scale = 5.5;
+        spatial_norm = true;
+        cfgnorm_mode = "per_token_rms_bound";
+    }
+
+    weight.singularity_guard {
+        profile = "dit_b10_b17_rmsnorm_shield";
+        blocks = [10..17];
+    }
+
+    weight.lora_mount {
+        path = "adapters/krea2_raw_fp8_style.safetensors";
+        scale = 1.0;
+        layers = [0..17];
+    }
+
+    weight.dc_safe_finetune {
+        lambda_dc = 0.05;
+        freeze_late_blocks = [19..27];
+        depth_zero_tail = true;
+        target_steps = 300;
+    }
+}
